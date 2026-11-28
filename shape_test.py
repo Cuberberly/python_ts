@@ -6,6 +6,9 @@ import numpy as np
 def shape_type_step (gray, cx, cy, R) :
 
     h, w = gray.shape
+
+    #范围
+
     t = np.arange(0.2 * R, 0.8* R, 1.0)
 
     jump, ratio = 0, 0.0
@@ -45,14 +48,20 @@ def shape_type(frame, low, high) :
     results = dict()
 
     for c in cnts:
+
+        #面积筛
         if cv2.contourArea(c) < 5000:
             continue
 
+
+        #半径筛
         (cx, cy), R = cv2.minEnclosingCircle(c)
         if R < 40 :
             continue   
 
         ratio = shape_type_step(gray, cx, cy, R)
+
+        #ratio梯度比
 
         label = "frustum" 
         if ratio < 4 :
