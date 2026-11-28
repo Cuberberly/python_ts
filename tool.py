@@ -1,6 +1,6 @@
 import cv2
 import numpy as np
-
+import math
 
 detector = cv2.QRCodeDetector()
 detector2 = cv2.wechat_qrcode_WeChatQRCode(
@@ -91,7 +91,7 @@ def hsv_color_square (frame,high:list,low:list) :
         x, y, w, h = cv2.boundingRect(target)
         cx = (x + w )/ 2
         cy = (y + h )/ 2
-        return cx
+        return cx ,cy
     else :
         return None
 
@@ -145,3 +145,84 @@ def find_nearest_circle(frame) :
         return center_list[0]
     else :
         return None
+
+
+
+
+
+
+
+#寻路部分，目前只能识别黑色斜坡，灰色路面和白色边框分不了，最后用road_angle()
+
+#提取道路mask，问题出在这
+def road_mask (frame) : 
+    hsv = cv2.cvtColor(frame,cv2.COLOR_BGR2HSV)
+
+    lb0 = np.array([40,0,0])
+    ub0 = np.array([95,255,80])
+
+    lb1 = np.array([52,0,140])
+    ub1 = np.array([70,32,185])
+
+    mask0 = cv2.inRange(hsv,lb0,ub0)
+    mask1 = cv2.inRange(hsv,lb1,ub1)
+
+    mask = cv2.bitwise_or(mask0, mask1)
+
+    kernel = np.ones((10, 10), np.uint8)
+
+    mask = cv2.morphologyEx(mask,cv2.MORPH_OPEN,kernel)
+    mask = cv2.morphologyEx(mask,cv2.MORPH_CLOSE,kernel)
+
+    return mask
+
+#将在mask可以识别为道路的白线取中心
+def row_center(row):
+    best_x, best_w = None, 0
+    start = -1    
+    for x, v in enumerate(row):
+        if v:
+            if start < 0:
+                start = x
+            w = x - start + 1
+            if w > best_w:
+                best_w = w
+                best_x = start + (w - 1) / 2.0
+        else:
+            start = -1
+    return best_x, best_w
+
+
+
+#找mask中可以识别为道路的白线（最长的）
+def road_points(mask):
+    h = mask.shape[0]
+    y_start = int(h * 0.5)
+    y_end = int(h * 0.9)
+
+    points = []
+    for y in range(y_start, y_end, 20):
+        x, width = row_center(mask[y])
+        if x is None or width < 50:
+            continue
+        points.append((x, y))
+    return points
+
+
+#计算角度，也是最后用到的函数
+def road_angle(frame):
+    mask = road_mask(frame)
+    points = road_points(mask)
+
+    if len(points) < 2: 
+        return 0.0, False, mask, points
+
+    pts = np.array(points, np.float32)
+    vx, vy, _, _ = cv2.fitLine(pts, cv2.DIST_L2, 0, 0.01, 0.01).ravel()
+
+    if vy > 0:
+        vx, vy = -vx, -vy
+
+    angle = math.degrees(math.atan2(vx, -vy))
+    
+    return angle, True, mask, points
