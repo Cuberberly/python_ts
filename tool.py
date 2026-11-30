@@ -1,6 +1,7 @@
 import cv2
 import numpy as np
 import math
+from rknnlite.api import RKNNLite
 
 detector = cv2.QRCodeDetector()
 detector2 = cv2.wechat_qrcode_WeChatQRCode(
@@ -226,3 +227,110 @@ def road_angle(frame):
     angle = math.degrees(math.atan2(vx, -vy))
     
     return angle, True, mask, points
+
+
+
+
+#yolo部分，目前在安置区的模型可以用了，目前要微调
+#排爆区模型rknn/t1_v4.rknn
+#安置区模型rknn/t2_v4.rknn
+
+
+#ai写的，可以运行，主要是yolo会识别多个目标去重用的，这个是单类去重
+def nms(boxes, scores, iou_thr=0.45):
+    """单类 NMS。boxes: (N,4) xyxy, scores: (N,)；返回保留索引"""
+    order = scores.argsort()[::-1]
+    keep = []
+    while order.size:
+        i = order[0]
+        keep.append(int(i))
+        if order.size == 1:
+            break
+        xx1 = np.maximum(boxes[i, 0], boxes[order[1:], 0])
+        yy1 = np.maximum(boxes[i, 1], boxes[order[1:], 1])
+        xx2 = np.minimum(boxes[i, 2], boxes[order[1:], 2])
+        yy2 = np.minimum(boxes[i, 3], boxes[order[1:], 3])
+        inter = np.maximum(0.0, xx2 - xx1) * np.maximum(0.0, yy2 - yy1)
+        a1 = (boxes[i, 2] - boxes[i, 0]) * (boxes[i, 3] - boxes[i, 1])
+        a2 = (boxes[order[1:], 2] - boxes[order[1:], 0]) * (boxes[order[1:], 3] - boxes[order[1:], 1])
+        iou = inter / (a1 + a2 - inter + 1e-9)
+        order = order[1:][iou <= iou_thr]
+    return keep
+
+
+#ai写的，可以运行，主要是yolo会识别多个目标去重用的，这个是多类去重
+def nms_per_class(boxes, scores, classes, iou_thr=0.45):
+    """多类：每类各做一次 NMS，再合并索引"""
+    keep_all = []
+    for c in np.unique(classes):
+        idx = np.where(classes == c)[0]
+        keep_all.extend(idx[nms(boxes[idx], scores[idx], iou_thr)].tolist())
+    return sorted(keep_all)
+
+
+#ai写的为主，可以运行，传入frame和已经初始化的模型rk，返回一个列表,每个元素含物块id和一组对角坐标
+#列表结构[[id，x1,y1,x2,y2],[id，x1,y1,x2,y2],...]
+#id到物块的映射如下
+
+#名字是：颜色_形状
+# s是球，t是那个类圆台
+# 特别的rblue是淡蓝色，
+
+# NAMES_T1 = {
+#     0: "black_b",
+#     1: "red_s",
+#     2: "blue_s",
+#     3: "green_s",}
+
+# NAMES_T2 = {
+#     0: "red_t",
+#     1: "black_t",
+#     2: "blue_t",
+#     3: "red_s",
+#     4: "blue_s",
+#     5: "black_s",
+#     6: "yellow_t",
+#     7: "rblue_t",
+#     8: "green_t", }
+
+def yolo_find(frame, rk):
+    IMGSZ, CONF =  640, 0.5
+    h, w = frame.shape[:2]
+    scale = min(IMGSZ / h, IMGSZ / w)
+    nh, nw = int(round(h * scale)), int(round(w * scale))
+    dx, dy = (IMGSZ - nw) // 2, (IMGSZ - nh) // 2
+
+    canvas = np.full((IMGSZ, IMGSZ, 3), 114, np.uint8)
+    canvas[dy:dy + nh, dx:dx + nw] = cv2.resize(frame, (nw, nh))
+    rgb = cv2.cvtColor(canvas, cv2.COLOR_BGR2RGB)
+    inp = np.expand_dims(rgb, 0)
+
+    boxes, scores = rk.inference(inputs=[inp], data_format="nhwc")[:2]
+
+    b, s = boxes[0].T, scores[0].T
+    cls, conf = s.argmax(1), s.max(1)
+    keep = conf > CONF
+    xywh, confidence, classes = b[keep], conf[keep], cls[keep]
+
+    if len(xywh) == 0:               
+        return []
+
+    xyxy = np.stack([
+        xywh[:, 0] - xywh[:, 2] / 2,
+        xywh[:, 1] - xywh[:, 3] / 2,
+        xywh[:, 0] + xywh[:, 2] / 2,
+        xywh[:, 1] + xywh[:, 3] / 2,
+    ], axis=1)
+
+    idx = nms_per_class(xyxy, confidence, classes, iou_thr=0.45)
+    xyxy, confidence, classes = xyxy[idx], confidence[idx], classes[idx]
+
+    x1 = (xyxy[:, 0] - dx) / scale    
+    y1 = (xyxy[:, 1] - dy) / scale
+    x2 = (xyxy[:, 2] - dx) / scale
+    y2 = (xyxy[:, 3] - dy) / scale
+
+    end = []
+    for i in range(len(x1)):
+        end.append([int(classes[i]), int(x1[i]), int(y1[i]), int(x2[i]), int(y2[i])])
+    return end

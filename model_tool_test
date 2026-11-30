@@ -1,0 +1,53 @@
+import cv2
+import preview
+from tool import yolo_find
+from rknnlite.api import RKNNLite
+p = preview.Preview().start()
+
+cap = cv2.VideoCapture(10,cv2.CAP_V4L2)
+
+NAMES_T1 = {
+    0: "black_b",
+    1: "red_s",
+    2: "blue_s",
+    3: "green_s",
+}
+
+NAMES_T2 = {
+    0: "red_t",
+    1: "black_t",
+    2: "blue_t",
+    3: "red_s",
+    4: "blue_s",
+    5: "black_s",
+    6: "yellow_t",
+    7: "rblue_t",
+    8: "green_t",
+}
+
+
+
+rk = RKNNLite()
+assert rk.load_rknn("models/t2_v4.rknn") == 0
+assert rk.init_runtime() == 0
+
+cap = cv2.VideoCapture('/dev/video10', cv2.CAP_V4L2)
+
+while True :
+    ret,frame = cap.read()
+    if not ret :
+        break
+
+    end = yolo_find(frame,rk)
+
+    for i in end :
+        cls,x1,y1,x2,y2 = NAMES_T2[int(i[0])],i[1],i[2],i[3],i[4]
+        cv2.rectangle(frame,(x1, y1),(x2, y2),(0,0,255),5)
+        cv2.putText(frame,f"{cls}",(x1, y1),cv2.FONT_HERSHEY_COMPLEX,1,(0,0,255),6)
+
+    p.push(frame)
+
+
+rk.release()
+cap.release()
+cv2.destroyAllWindows()
