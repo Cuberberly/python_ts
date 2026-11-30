@@ -231,9 +231,11 @@ def road_angle(frame):
 
 
 
-#yolo部分，目前在安置区的模型可以用了，目前要微调
-#排爆区模型rknn/t1_v4.rknn
-#安置区模型rknn/t2_v4.rknn
+#yolo部分，目前在安置区的模型应该可以用了，目前要微调
+#排爆区模型rknn/t1_v4.rknn（未上版测试，不如v6），
+#         rknn/t1_v6.rknn（未测试，场地被占用了）
+#安置区模型rknn/t2_v4.rknn（上版测试，可以光线变暗会让红色圆台识别出问题，和电脑直接跑的效果差别不大），
+#         rknn/t2_v5.rknn（这个是v4版本的补丁，未上版测试，pt版本抗光线变暗较强）
 
 
 #ai写的，可以运行，主要是yolo会识别多个目标去重用的，这个是单类去重
@@ -273,15 +275,17 @@ def nms_per_class(boxes, scores, classes, iou_thr=0.45):
 #id到物块的映射如下
 
 #名字是：颜色_形状
-# s是球，t是那个类圆台
+# s是球，t是那个类圆台，b是桶
 # 特别的rblue是淡蓝色，
 
+#排爆区模型
 # NAMES_T1 = {
 #     0: "black_b",
 #     1: "red_s",
 #     2: "blue_s",
 #     3: "green_s",}
 
+#安置区模型
 # NAMES_T2 = {
 #     0: "red_t",
 #     1: "black_t",
