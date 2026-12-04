@@ -339,3 +339,13 @@ def yolo_find(frame, rk):
     for i in range(len(x1)):
         end.append([int(classes[i]), int(x1[i]), int(y1[i]), int(x2[i]), int(y2[i])])
     return end
+
+
+def read(ser) :
+    line = ser.readline()     
+    if not line:
+        return None                   
+    text = line.decode("ascii", "replace")
+    if not text:
+        return None
+    return text

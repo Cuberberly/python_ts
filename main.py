@@ -137,6 +137,7 @@ while True :
                     s_num.append(name)
                 else :
                     dict[i] = dict[i] + 1
+                    
 
 
 
