@@ -54,8 +54,22 @@ t1_dict = {
     2:'green_s',
     3:'red_s'
 }
-
+t2_dict = {
+    1:'red_t',
+    2:'yellow_t',
+    3:'green_t',
+    4:'rblue_t',
+    5:'blue_t',
+    6:'black_t'
+}
+t3_dict = {
+    1:"red_s",
+    2:'blue_s',
+    3:'black_s'  
+}
 t1_goal = t1_dict[datas[0]]
+t2_goal = t1_dict[datas[1]]
+t3_goal = t1_dict[datas[2]]
 
 
 #初始化yolo模型，摄像头
