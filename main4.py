@@ -68,9 +68,9 @@ t3_dict = {
     2:'blue_s',
     3:'black_s'  
 }
-t1_goal = t1_dict[datas[0]]
-t2_goal = t1_dict[datas[1]]
-t3_goal = t1_dict[datas[2]]
+t1_goal = t1_dict[int(datas[0])]
+t2_goal = t2_dict[int(datas[1])]
+t3_goal = t3_dict[int(datas[2])]
 
 
 #初始化yolo模型，摄像头
@@ -128,9 +128,9 @@ while True :
     if s_data == None :
         continue
     for i in s_data :
-        name = NET_NAMES[i[0][0]]
+        name = NET_NAMES[i[0]]
         num = len(s_num)
-        cx = (i[0][1]+i[0][3])//2
+        cx = (i[1]+i[3])//2
 
         if name in s_num :
             pass
@@ -154,26 +154,6 @@ if num == 2 :
 elif num == 3 :
     ser.write("B".encode("utf_8"))
     t1_goal_use = s_num[1]
-    #找的二个球
-    while True :
-        cat,frame = cap.read()
-        if not cat :
-            continue
-
-        s_data = yolo_find(frame, rk)
-        if s_data == None :
-            continue
-        for i in s_data :
-            name = NET_NAMES[i[0]]
-            num = len(s_num)
-            cx = (i[1]+i[3])//2
-
-            if name == t1_goal_use and 300< cx <340 :
-                ser.write("T".encode("utf_8"))
-                break
-
-
-
 else :
     ser.write("F".encode("utf_8"))
     t1_goal_use = ''
@@ -209,23 +189,26 @@ else :
             break
 
 
-    #找的二个球
-    while True :
-            cat,frame = cap.read()
-            if not cat :
-                continue
-    
-            s_data = yolo_find(frame, rk)
-            if s_data == None :
-                continue
-            for i in s_data :
-                name = NET_NAMES[i[0]]
-                num = len(s_num)
-                cx = (i[1]+i[3])//2
-    
-                if name == t1_goal_use and 300< cx <340 :
-                    ser.write("T".encode("utf_8"))
-                    break
+#找的二个球
+while True :
+    cat,frame = cap.read()
+    if not cat :
+        continue
+
+    s_data = yolo_find(frame, rk)
+    if s_data == None :
+        continue
+    for i in s_data :
+        name = NET_NAMES[i[0]]
+        cx = (i[1]+i[3])//2
+
+        if name == t1_goal_use :
+            break
+
+    if 300< cx <340 :
+        ser.write("T".encode("utf_8"))
+        break
+
 
 #找黑桶的
 t1_goal = 'black_b'
@@ -251,7 +234,7 @@ while True :
 
 #交互
 while True :
-    if read() == 'S' :
+    if read(ser) == 'S' :
         break
 
 
@@ -286,6 +269,7 @@ while True :
 
         cx = (i[1]+i[3])//2
         num = numpy.adb(cx - last_cx)
+        last_cx = cx
 
         if num <20 :
             stabel_num = stabel_num + 1
@@ -303,7 +287,7 @@ while True :
 
 #交互
 while True :
-    if read() == 'S' :
+    if read(ser) == 'S' :
         break
 
 
@@ -329,6 +313,8 @@ while True :
             break
 #找黑框
 while True :
+    if read(ser) == 'O':
+        break
     cat,frame = cap.read()
     if not cat :
         continue
