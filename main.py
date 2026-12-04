@@ -173,9 +173,9 @@ else :
         if s_data == None :
             continue
         for i in s_data :
-            name = NET_NAMES[i[0][0]]
+            name = NET_NAMES[i[0]]
             num = len(s_num)
-            cx = (i[0][1]+i[0][3])//2
+            cx = (i[1]+i[3])//2
 
             if num >= 2 :
                 t1_goal_use = s_num[1]
@@ -204,9 +204,9 @@ else :
             if s_data == None :
                 continue
             for i in s_data :
-                name = NET_NAMES[i[0][0]]
+                name = NET_NAMES[i[0]]
                 num = len(s_num)
-                cx = (i[0][1]+i[0][3])//2
+                cx = (i[1]+i[3])//2
     
                 if name == t1_goal_use and 300< cx <340 :
                     ser.write("T".encode("utf_8"))
@@ -223,9 +223,9 @@ while True :
     if s_data == None :
         continue
     for i in s_data :
-        name = NET_NAMES[i[0][0]]
+        name = NET_NAMES[i[0]]
         num = len(s_num)
-        cx = (i[0][1]+i[0][3])//2
+        cx = (i[1]+i[3])//2
 
         if name == t1_goal and  300< cx <340 :
             ser.write("T".encode("utf_8"))
