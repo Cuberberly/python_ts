@@ -25,6 +25,19 @@ NAMES_T2 = {
     8: "green_t",
 }
 
+NET_NAMES = {
+    0:  "red_t",
+    1:  "black_t",
+    2:  "blue_t",
+    3:  "yellow_t",
+    4:  "rblue_t",
+    5:  "green_t",
+    6:  "red_s",
+    7:  "blue_s",
+    8:  "green_s",
+    9:  "black_s",
+    10: "black_b",
+}
 
 
 rk = RKNNLite()
