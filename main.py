@@ -1,5 +1,5 @@
 import time
-from tool import open_camera,wc_scanner,yolo_find
+from tool import open_camera,wc_scanner,yolo_find,read
 from rknnlite.api import RKNNLite
 import serial
 
@@ -20,13 +20,7 @@ while True :
 
 #交互
 while True :
-    line = ser.readline()     
-    if not line:
-        continue                    
-    text = line.decode("ascii", "replace")
-    if not text:
-        continue
-
+    text = read(ser)
     if text == 'S' :
         break
 
@@ -95,13 +89,7 @@ while True :
 
 #交互
 while True :
-    line = ser.readline()     
-    if not line:
-        continue                    
-    text = line.decode("ascii", "replace")
-    if not text:
-        continue
-
+    text = read(ser)
     if text == 'S' :
         break
 
@@ -114,6 +102,9 @@ t1_dict_use = {
 s_num = list()
 
 while True :
+    if read(ser) == 'O':
+        break
+
     cat,frame = cap.read()
     if not cat :
         continue
@@ -121,23 +112,101 @@ while True :
     s_data = yolo_find(frame, rk)
     if s_data == None :
         continue
+    for i in s_data :
+        name = NET_NAMES[i[0][0]]
+        num = len(s_num)
+        cx = (i[0][1]+i[0][3])//2
 
-    name = NET_NAMES[s_data[0]]
-    num = len(s_num)
-    cx = (s_data[1]+s_data[3])//2
+        if name in s_num :
+            pass
+            if cx == 320 and name == t1_goal :
+                ser.write("T".encode("utf_8"))
+        else :
+            for i in t1_dict_use :
+                if i == name :
+                    if dict[i] == 9 :
+                        s_num.append(name)
+                    else :
+                        dict[i] = dict[i] + 1
 
-    if name in s_num :
-        pass
-        if cx == 320 and name == t1_goal :
-            ser.write("T".encode("utf_8"))
-    else :
-        for i in t1_dict_use :
-            if i == name :
-                if dict[i] == 9 :
-                    s_num.append(name)
-                else :
-                    dict[i] = dict[i] + 1
-                    
+
+
+
+num = len(s_num)
+if num == 2 :
+    ser.write("T".encode("utf_8"))
+elif num == 3 :
+    ser.write("B".encode("utf_8"))
+    t1_goal_use = s_num[1]
+    #找的二个球
+    while True :
+        cat,frame = cap.read()
+        if not cat :
+            continue
+
+        s_data = yolo_find(frame, rk)
+        if s_data == None :
+            continue
+        for i in s_data :
+            name = NET_NAMES[i[0][0]]
+            num = len(s_num)
+            cx = (i[0][1]+i[0][3])//2
+
+            if name == t1_goal_use and cx == 320 :
+                ser.write("T".encode("utf_8"))
+                break
+
+
+
+else :
+    ser.write("F".encode("utf_8"))
+    t1_goal_use = ''
+
+    #补完s_num
+    while True :
+        cat,frame = cap.read()
+        if not cat :
+            continue
+
+        s_data = yolo_find(frame, rk)
+        if s_data == None :
+            continue
+        for i in s_data :
+            name = NET_NAMES[i[0][0]]
+            num = len(s_num)
+            cx = (i[0][1]+i[0][3])//2
+
+            if num >= 2 :
+                t1_goal_use = s_num[1]
+                break
+
+            if name not in s_num :
+                for i in t1_dict_use :
+                    if i == name :
+                        if dict[i] == 9 :
+                            s_num.append(name)
+                        else :
+                            dict[i] = dict[i] + 1
+        break
+
+    #找的二个球
+    while True :
+            cat,frame = cap.read()
+            if not cat :
+                continue
+    
+            s_data = yolo_find(frame, rk)
+            if s_data == None :
+                continue
+            for i in s_data :
+                name = NET_NAMES[i[0][0]]
+                num = len(s_num)
+                cx = (i[0][1]+i[0][3])//2
+    
+                if name == t1_goal_use and cx == 320 :
+                    ser.write("T".encode("utf_8"))
+                    break
+
 
 
 
