@@ -229,6 +229,8 @@ else :
 
 t1_goal = 'black_b'
 while True :
+    if read(ser) == 'O':
+        break
     cat,frame = cap.read()
     if not cat :
         continue
@@ -247,6 +249,24 @@ while True :
 
 
 
+while True :
+    if read(ser) == 'O':
+        break
+    cat,frame = cap.read()
+    if not cat :
+        continue
+
+    s_data = yolo_find(frame, rk)
+    if s_data == None :
+        continue
+    for i in s_data :
+        name = NET_NAMES[i[0]]
+        num = len(s_num)
+        cx = (i[1]+i[3])//2
+
+        if name == t1_goal and  300< cx <340 :
+            ser.write("T".encode("utf_8"))
+            break
 
     
 
