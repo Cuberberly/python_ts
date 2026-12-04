@@ -55,7 +55,7 @@ t1_dict = {
     3:'red_s'
 }
 
-t1_goal = t1_dict[data[0]]
+t1_goal = t1_dict[datas[0]]
 
 
 #初始化yolo模型，摄像头
@@ -127,7 +127,8 @@ while True :
                     if dict[i] == 9 :
                         s_num.append(name)
                     else :
-                        dict[i] = dict[i] + 1
+                        num = dict[i]
+                        dict[i] = num + 1
 
 
 
@@ -148,11 +149,11 @@ elif num == 3 :
         if s_data == None :
             continue
         for i in s_data :
-            name = NET_NAMES[i[0][0]]
+            name = NET_NAMES[i[0]]
             num = len(s_num)
-            cx = (i[0][1]+i[0][3])//2
+            cx = (i[1]+i[3])//2
 
-            if name == t1_goal_use and cx == 320 :
+            if name == t1_goal_use and 300< cx <340 :
                 ser.write("T".encode("utf_8"))
                 break
 
@@ -186,8 +187,12 @@ else :
                         if dict[i] == 9 :
                             s_num.append(name)
                         else :
-                            dict[i] = dict[i] + 1
-        break
+                            num = dict[i]
+                            dict[i] = num + 1
+
+        if t1_goal_use != '' :
+            break
+
 
     #找的二个球
     while True :
@@ -203,10 +208,28 @@ else :
                 num = len(s_num)
                 cx = (i[0][1]+i[0][3])//2
     
-                if name == t1_goal_use and cx == 320 :
+                if name == t1_goal_use and 300< cx <340 :
                     ser.write("T".encode("utf_8"))
                     break
 
+
+t1_goal = 'black_b'
+while True :
+    cat,frame = cap.read()
+    if not cat :
+        continue
+
+    s_data = yolo_find(frame, rk)
+    if s_data == None :
+        continue
+    for i in s_data :
+        name = NET_NAMES[i[0][0]]
+        num = len(s_num)
+        cx = (i[0][1]+i[0][3])//2
+
+        if name == t1_goal and  300< cx <340 :
+            ser.write("T".encode("utf_8"))
+            break
 
 
 
