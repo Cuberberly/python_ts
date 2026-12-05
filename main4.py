@@ -35,7 +35,7 @@ while True :
 
     data = wc_scanner(frame)
 
-    if None :
+    if data is None :
         continue
     break
 
@@ -115,6 +115,7 @@ t1_dict_use = {
     'green_s':0,
     'red_s':0}
 s_num = list()
+t1_goal_use = ''
 
 while True :
     if read(ser) == 'O':
@@ -134,16 +135,18 @@ while True :
 
         if name in s_num :
             pass
-            if cx == 320 and name == t1_goal :
+            
+            if 300< cx <340 and name == t1_goal :
                 ser.write("T".encode("utf_8"))
+
         else :
             for i in t1_dict_use :
                 if i == name :
-                    if dict[i] == 9 :
+                    if t1_dict_use[i] == 9 :
                         s_num.append(name)
                     else :
-                        num = dict[i]
-                        dict[i] = num + 1
+                        num = t1_dict_use[i]
+                        t1_dict_use[i] = num + 1
 
 
 
@@ -179,17 +182,17 @@ else :
             if name not in s_num :
                 for i in t1_dict_use :
                     if i == name :
-                        if dict[i] == 9 :
+                        if t1_dict_use[i] == 9 :
                             s_num.append(name)
                         else :
-                            num = dict[i]
-                            dict[i] = num + 1
+                            num = t1_dict_use[i]
+                            t1_dict_use[i] = num + 1
 
         if t1_goal_use != '' :
             break
 
 
-#找的二个球
+#找的二个球的位置
 while True :
     cat,frame = cap.read()
     if not cat :
@@ -229,6 +232,9 @@ while True :
         if name == t1_goal and 300< cx <340 :
             ser.write("T".encode("utf_8"))
             break
+    else :
+        continue
+    break
 
 
 
@@ -268,7 +274,7 @@ while True :
             continue
 
         cx = (i[1]+i[3])//2
-        num = numpy.adb(cx - last_cx)
+        num = numpy.abs(cx - last_cx)
         last_cx = cx
 
         if num <20 :
@@ -311,6 +317,12 @@ while True :
         if name == t3_goal and  300< cx <340 :
             ser.write("T".encode("utf_8"))
             break
+    else :
+        continue
+    break
+
+
+
 #找黑框
 while True :
     if read(ser) == 'O':
@@ -320,6 +332,8 @@ while True :
         continue
 
     center = find_nearest_circle(frame)
+    if center is None :  
+        continue
     cx,cy = center
 
     if 300< cx <340 :
