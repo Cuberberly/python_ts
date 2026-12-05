@@ -232,10 +232,7 @@ def road_angle(frame):
 
 
 #yolo部分，目前在安置区的模型应该可以用了，目前要微调
-#排爆区模型rknn/t1_v4.rknn（未上版测试，不如v6），
-#         rknn/t1_v6.rknn（未测试，场地被占用了）
-#安置区模型rknn/t2_v4.rknn（上版测试，可以光线变暗会让红色圆台识别出问题，和电脑直接跑的效果差别不大），
-#         rknn/t2_v5.rknn（这个是v4版本的补丁，未上版测试，pt版本抗光线变暗较强）
+
 #最终模型new_v3,已上版测试，目前没发现问题
 
 
@@ -279,24 +276,7 @@ def nms_per_class(boxes, scores, classes, iou_thr=0.45):
 # s是球，t是那个类圆台，b是桶
 # 特别的rblue是淡蓝色，
 
-#排爆区模型
-# NAMES_T1 = {
-#     0: "black_b",
-#     1: "red_s",
-#     2: "blue_s",
-#     3: "green_s",}
 
-#安置区模型
-# NAMES_T2 = {
-#     0: "red_t",
-#     1: "black_t",
-#     2: "blue_t",
-#     3: "red_s",
-#     4: "blue_s",
-#     5: "black_s",
-#     6: "yellow_t",
-#     7: "rblue_t",
-#     8: "green_t", }
 
 def yolo_find(frame, rk):
     IMGSZ, CONF =  640, 0.5
