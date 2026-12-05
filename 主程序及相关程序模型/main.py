@@ -7,7 +7,7 @@ import cv2
 
 
 #初始化串口，摄像头
-ser = serial.Serial(port='/dev/ttyS1',baudrate = 115200,timeout= 0.1)
+ser = serial.Serial(port='/dev/ttyS3',baudrate = 115200,timeout= 0.1)
 
 while True :
     cap = open_camera(dev='/dev/video10', w=1280, h=720)
@@ -89,7 +89,7 @@ NET_NAMES = {
     10: "black_b",}
 
 rk = RKNNLite()
-assert rk.load_rknn("models/new_v3") == 0
+assert rk.load_rknn("models/new_v3.rknn") == 0
 assert rk.init_runtime() == 0
 
 while True :
