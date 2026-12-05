@@ -1,6 +1,7 @@
 import cv2
 import numpy as np
 import math
+import time
 from rknnlite.api import RKNNLite
 
 detector = cv2.QRCodeDetector()
@@ -340,12 +341,84 @@ def yolo_find(frame, rk):
         end.append([int(classes[i]), int(x1[i]), int(y1[i]), int(x2[i]), int(y2[i])])
     return end
 
-
 def read(ser) :
     line = ser.readline()     
     if not line:
         return None                   
-    text = line.decode("ascii", "replace")
+    text = line.decode("ascii", "replace").strip()
     if not text:
         return None
     return text
+
+def send(ser, ch):
+    ser.write(ch.encode("utf_8"))
+
+NET_NAMES = {
+    0:  "red_t",
+    1:  "black_t",
+    2:  "blue_t",
+    3:  "yellow_t",
+    4:  "rblue_t",
+    5:  "green_t",
+    6:  "red_s",
+    7:  "blue_s",
+    8:  "green_s",
+    9:  "black_s",
+    10: "black_b",}
+
+Rx = 320 #抓取窗中心
+Tx = 25 #抓取窗的半宽
+color_fram = 3 #目标颜色需要连续被识别到的帧数
+timeout = 30.0 #单次救援区识别超时
+max_fram = 4 #静止时cx变化最大px
+stable_fram = 4 #连续满足条件都帧数
+lost_fram = 5 #连续丢失的帧数
+
+#选取目标颜色圆台
+def pick_target(dets, name):
+    target = None
+    for cls_id, x1, y1, x2, y2 in dets or []:
+        if NET_NAMES.get(cls_id) != name:
+            continue
+        cx, cy = (x1 + x2) // 2, (y1 + y2) // 2
+        if target is None or abs(cx - Rx) < abs(target[0] - Rx):
+            target = (cx, cy)
+    return target
+
+from collections import deque
+
+class GraspJudge:
+
+    def __init__(self):
+        self.hist = deque(maxlen=stable_fram)
+        self.lost = 0
+
+    def update(self, target):
+        if target is None:
+            self.lost += 1
+            self.hist.clear()          # 丢一帧即清空，保证连续帧都在窗内
+            return "lost"
+        self.lost = 0
+        cx = target[0]
+        if abs(cx - Rx) > Tx:          # 还没转到中间(或已转过)
+            self.hist.clear()
+            return "off_center"
+        self.hist.append(cx)
+        if len(self.hist) < stable_fram:
+            return "stabilizing"
+        h = list(self.hist)
+        if all(abs(h[i] - h[i - 1]) <= max_fram for i in range(1, len(h))):
+            return "ready"
+        return "moving" 
+
+#等待串口发送信号“S”
+def wait_cmd(ser, text, timeout=None):
+    t0 = time.time()
+    while timeout is None or time.time() - t0 < timeout:
+        line = ser.readline()
+        if not line:
+            continue
+        text1 = line.decode("ascii", "replace").strip()
+        if text1 == text:
+            return True
+    return False
